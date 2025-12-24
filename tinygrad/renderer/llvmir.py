@@ -59,7 +59,7 @@ def render_wmma_amd(ctx, wmma: UOp, arch: str) -> str:
 unsigned_lop = { Ops.ADD: "add", Ops.MUL: "mul", Ops.IDIV: "udiv", Ops.MOD: "urem",
                  Ops.CMPLT: "icmp ult", Ops.CMPNE: "icmp ne", Ops.OR: "or", Ops.AND: "and", Ops.XOR: "xor", }
 signed_lop = {**unsigned_lop, Ops.ADD: "add nsw", Ops.CMPLT: "icmp slt", Ops.IDIV: "sdiv", Ops.MOD: "srem"}
-flags = " nsz arcp contract afn"
+flags = " reassoc nsz arcp contract afn"
 float_lop = {Ops.ADD: "fadd"+flags, Ops.MUL: "fmul"+flags, Ops.CMPLT: f"fcmp{flags} ult", Ops.CMPNE: f"fcmp{flags} une", Ops.FDIV: "fdiv"+flags}
 lop = {**{x:unsigned_lop for x in (dtypes.bool,)+dtypes.uints}, **{x:signed_lop for x in dtypes.sints}, **{x:float_lop for x in dtypes.floats}}
 
@@ -113,6 +113,7 @@ base_rewrite = PatternMatcher([
 
 class LLVMRenderer(Renderer):
   device = "LLVM"
+  suffix = "LLVM_reassoc"  # cache key suffix for reassoc fast-math flag
   abi = 'win64cc' if sys.platform == 'win32' else None
   supports_float4 = True
   has_local = False

@@ -31,6 +31,11 @@ def simplify_stride0_reduce(reduce:UOp, x:UOp):
 
 def split_reduceop(reduce:UOp, x:UOp):
   if not SPLIT_REDUCEOP or not all_int(x.shape) or (prod(x.shape)//prod(reduce.shape))<getenv("REDUCEOP_SPLIT_THRESHOLD", 32768): return None
+  # skip split for CPU devices - splitting hurts performance for memory-bound operations on CPU
+  try:
+    device = x.device if isinstance(x.device, str) else (x.device[0] if x.device else None)
+    if device is not None and device.split(":")[0] in {"LLVM", "CLANG", "CPU"}: return None
+  except Exception: pass  # if device lookup fails, continue with split logic
   # if there are few globals, make some reduces into globals by splitting into two kernels
   # cap output buffer to 2**22: heuristic number of global outputs to achieve max occupancy with enough locals+upcasts for gemm
   #   ~2**10 should be enough if GROUP is used
